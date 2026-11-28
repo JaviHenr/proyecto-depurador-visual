@@ -1,6 +1,7 @@
 <?php
 
 require __DIR__.'/aula.php';
+use App\Http\Controllers\Aula\ActividadesController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
@@ -27,9 +28,7 @@ Route::get('/Compilador', function () {
     return Inertia::render('Compilador');
 })->middleware('auth');
 
-Route::get('/actividades', function () {
-    return Inertia::render('Actividades');
-})->middleware('auth')->name('actividades');
+Route::get('/actividades', ActividadesController::class)->middleware('auth')->name('actividades');
 
 require __DIR__.'/ajustes.php';
 

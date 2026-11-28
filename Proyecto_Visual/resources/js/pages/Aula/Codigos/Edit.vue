@@ -108,11 +108,14 @@ function guardar() {
     --editor-borde: #E1D8F1;
     --editor-superficie: #F1EDFB;
     --editor-texto: #1E1B38;
+    --editor-secundario: #6B627F;
 }
-:global(html.dark) .editor-programa {
+html.dark .editor-programa {
     --editor-borde: #3B315B;
     --editor-superficie: #2C2053;
-    --editor-texto: #FFFFFF;
+    --editor-texto: #F5F1FF;
+    --editor-secundario: #B7ADCC;
+    color-scheme: dark;
 }
 .editor-cabecera { border-radius: 12px 12px 0 0; color: var(--editor-texto); font-weight: 700; }
 .editor-programa .editor {
@@ -124,6 +127,11 @@ function guardar() {
     min-height: 280px;
 }
 .editor-pie { border-radius: 0 0 12px 12px; font-size: 12px; }
+.editor-programa .editor-pie .muted,
+.editor-programa :is(input, textarea)::placeholder {
+    color: var(--editor-secundario);
+    opacity: 1;
+}
 .editor-datos {
     display: grid;
     gap: 14px;

@@ -38,7 +38,23 @@ export interface Estudiante {
     fecha_inscripcion: string | null;
 }
 
+export interface ResumenEvaluacion {
+    aciertos: number;
+    total: number;
+}
+
+export interface EvaluacionDocente {
+    calificacion: string;
+    comentarios_generales: string | null;
+    observaciones_codigo: string | null;
+    codigo_modificado: boolean;
+    revision: number;
+}
+
 export interface CodigoResumen {
+    evaluacion: ResumenEvaluacion | null;
+    calificacion_docente: string | null;
+    estado_entrega: 'evaluada' | 'pendiente' | null;
     id_codigo: number;
     id_actividad: number | null;
     id_usuario: number;

@@ -1,526 +1,308 @@
-/* =================================================================
-   Dashboard - Identidad Visual "Depurador Visual"
-   Hero Banner con Traza Visual, Módulos y Modo Oscuro Completo
-   ================================================================= */
-
 .dashboard-app {
     --fondo-app: #FAF8F5;
     --texto-oscuro: #1E1B38;
     --texto-atenuado: #6F6B84;
-    --purple-brand: #4F26C6;
-    --purple-dark: #431FA5;
-    --radio-card: 22px;
+    --superficie: #FFFFFF;
+    --borde: #DED5EF;
+    --acento: #4F26C6;
+    --foco: #4F26C6;
 
     display: flex;
     min-height: 100vh;
     min-height: 100dvh;
-    background-color: var(--fondo-app);
+    background: var(--fondo-app);
     color: var(--texto-oscuro);
     font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    box-sizing: border-box;
-    transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Área de contenido principal */
+html.dark .dashboard-app {
+    --fondo-app: #12101F;
+    --texto-oscuro: #F8F5FF;
+    --texto-atenuado: #B5AEC9;
+    --superficie: #1C1833;
+    --borde: #3B315B;
+    --acento: #CBB8FF;
+    --foco: #CBB8FF;
+}
+
 .dashboard-app .contenido-principal {
     flex: 1;
-    padding: 44px 56px;
-    overflow-y: auto;
+    width: 100%;
+    min-width: 0;
     max-width: 1200px;
-    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 32px clamp(20px, 4vw, 48px) 40px;
 }
 
-/* Encabezado superior con botón de modo oscuro alineado a la derecha */
+.dashboard-app .inicio-contenido {
+    container: inicio / inline-size;
+}
+
 .dashboard-app .encabezado-superior {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 28px;
-    gap: 20px;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.dashboard-app .saludo {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .dashboard-app .saludo h1 {
-    font-size: 2.15rem;
-    font-weight: 800;
-    color: var(--texto-oscuro);
-    letter-spacing: -0.025em;
-    margin: 0 0 6px 0;
-    transition: color 0.25s ease;
+    margin: 0 0 4px;
+    font-size: clamp(1.7rem, 3.2vw, 2.15rem);
+    font-weight: 750;
+    letter-spacing: -.025em;
+    line-height: 1.2;
 }
 
-.dashboard-app .saludo p {
-    color: var(--texto-atenuado);
-    font-size: 0.98rem;
+.dashboard-app .saludo p,
+.dashboard-app .tarjeta-modulo p,
+.dashboard-app .seccion-reciente p {
     margin: 0;
-    transition: color 0.25s ease;
+    color: var(--texto-atenuado);
+    font-size: .9rem;
 }
 
 .dashboard-app .acciones-encabezado {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
-}
-
-.dashboard-app .avatar-encabezado {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    color: #0284C7;
-    background: #E0F2FE;
-    font-size: 14px;
-    font-weight: 700;
+    gap: 8px;
 }
 
 .dashboard-app .boton-salir {
     min-height: 38px;
-    padding: 8px 17px;
-    border: 1px solid #8bbafa;
-    border-radius: 12px;
-    background: transparent;
-    color: #373cd3;
-    font-size: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 9px;
+    background: var(--superficie);
+    color: var(--texto-oscuro);
+    font-size: .8rem;
     cursor: pointer;
-    transition: all 0.2s ease;
 }
 
-.dashboard-app .boton-salir:hover {
-    background: #f0f5ff;
+.dashboard-app .boton-salir:disabled {
+    cursor: wait;
+    opacity: .65;
 }
 
-html.dark .dashboard-app .boton-salir {
-    border-color: #362D5E;
-    color: #C5B6F5;
+.dashboard-app .inicio-tareas,
+.dashboard-app .inicio-modulos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
-html.dark .dashboard-app .boton-salir:hover {
-    background: #201A3B;
-    color: #FFFFFF;
+.dashboard-app .inicio-tareas {
+    gap: 24px;
+    align-items: start;
 }
 
+.dashboard-app .inicio-modulos {
+    gap: 16px;
+}
 
-/* Tarjeta Hero: Inicia una sesión de depuración con Traza */
+.dashboard-app .tarjeta-hero,
+.dashboard-app .tarjeta-modulo {
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+}
+
 .dashboard-app .tarjeta-hero {
-    background: linear-gradient(150deg, #5127BD 0%, #431FA5 100%);
-    border-radius: 26px;
-    padding: 38px 48px;
-    color: #FFFFFF;
+    --foco: #FFFFFF;
     position: relative;
+    isolation: isolate;
     overflow: hidden;
-    margin-bottom: 28px;
-    box-shadow: 0 12px 32px rgba(74, 36, 178, 0.16);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 220px;
-    box-sizing: border-box;
-    transition: background 0.25s ease, box-shadow 0.25s ease;
+    padding: clamp(20px, 4cqi, 36px);
+    border-color: transparent;
+    background-color: #4D24B6;
+    background-image: repeating-linear-gradient(0deg, transparent 0 31px, #FFFFFF0F 31px 32px);
+    color: #FFFFFF;
 }
 
 .dashboard-app .hero-info {
-    position: relative;
-    z-index: 2;
-    max-width: 580px;
+    max-width: 41ch;
 }
 
-.dashboard-app .hero-tag {
-    display: inline-block;
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    color: #D7C4FF;
-    text-transform: uppercase;
-    margin-bottom: 10px;
+.dashboard-app .tarjeta-hero h2,
+.dashboard-app .tarjeta-modulo h2,
+.dashboard-app .seccion-reciente h2 {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
-.dashboard-app .hero-titulo {
-    font-size: 1.85rem;
-    font-weight: 800;
-    color: #FFFFFF;
-    letter-spacing: -0.02em;
-    margin: 0 0 12px 0;
-    line-height: 1.2;
+.dashboard-app .tarjeta-hero h2 {
+    font-size: clamp(1.4rem, 3.2cqi, 1.8rem);
+    letter-spacing: -.015em;
+}
+
+.dashboard-app .hero-temas {
+    margin: 8px 0 0;
+    color: #E8DAFF;
+    font-size: .84rem;
 }
 
 .dashboard-app .hero-descripcion {
-    font-size: 0.95rem;
-    color: #E9DEFD;
-    line-height: 1.6;
-    margin: 0 0 26px 0;
-    max-width: 520px;
-}
-
-.dashboard-app .btn-hero {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background-color: #FFFFFF;
-    color: var(--purple-brand);
-    font-size: 0.95rem;
-    font-weight: 700;
-    padding: 12px 24px;
-    border-radius: 12px;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
-}
-
-.dashboard-app .btn-hero:hover {
-    background-color: #FAF6F1;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
-}
-
-.dashboard-app .flecha-btn {
-    font-size: 1.15rem;
-    line-height: 1;
-    transition: transform 0.2s ease;
-}
-
-.dashboard-app .btn-hero:hover .flecha-btn {
-    transform: translateX(4px);
-}
-
-/* Marca de agua decorativa en la tarjeta hero */
-.dashboard-app .hero-watermark-wrapper {
-    position: absolute;
-    right: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.95;
+    margin: 8px 0 0;
+    font-size: .95rem;
+    line-height: 1.55;
 }
 
 .dashboard-app .hero-watermark {
-    width: 320px;
-    height: auto;
-    max-width: 45vw;
-}
-
-/* Grilla de módulos principales (Actividades y Mis Códigos) */
-.dashboard-app .fila-modulos {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-    margin-bottom: 28px;
+    position: absolute;
+    right: -26px;
+    bottom: -32px;
+    z-index: -1;
+    width: min(65%, 270px);
+    opacity: .12;
+    pointer-events: none;
 }
 
 .dashboard-app .tarjeta-modulo {
-    background-color: #FFFFFF;
-    border-radius: var(--radio-card);
-    padding: 30px 28px;
-    box-shadow: 0 4px 20px rgba(138, 149, 158, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.03);
-    cursor: pointer;
-    transition: all 0.22s ease;
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    box-sizing: border-box;
+    padding: 18px 20px;
 }
 
-.dashboard-app .tarjeta-modulo:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(79, 38, 198, 0.09);
-    border-color: rgba(79, 38, 198, 0.16);
+.dashboard-app .tarjeta-modulo h2 {
+    margin-bottom: 8px;
+    font-size: 1.08rem;
 }
 
-.dashboard-app .icono-modulo-badge {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background-color: #F1EDFB;
-    color: var(--purple-brand);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 18px;
-    flex-shrink: 0;
-    transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-.dashboard-app .icono-modulo-badge svg {
-    width: 22px;
-    height: 22px;
-    stroke: currentColor;
-}
-
-.dashboard-app .tarjeta-modulo-titulo {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--texto-oscuro);
-    margin: 0 0 8px 0;
-    letter-spacing: -0.015em;
-    transition: color 0.25s ease;
-}
-
-.dashboard-app .tarjeta-modulo-desc {
-    font-size: 0.92rem;
-    color: var(--texto-atenuado);
-    line-height: 1.5;
-    margin: 0;
-    transition: color 0.25s ease;
-}
-
-/* Tarjeta de actividad reciente */
-.dashboard-app .seccion-reciente {
-    background-color: #FFFFFF;
-    border-radius: var(--radio-card);
-    padding: 30px 34px;
-    box-shadow: 0 4px 20px rgba(138, 149, 158, 0.05);
-    border: 1px solid rgba(0, 0, 0, 0.03);
-    transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
-}
-
-.dashboard-app .reciente-encabezado {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: var(--texto-oscuro);
-    margin: 0 0 20px 0;
-    letter-spacing: -0.015em;
-    transition: color 0.25s ease;
+.dashboard-app .seccion-reciente h2 {
+    margin-bottom: 8px;
+    font-size: 1rem;
 }
 
 .dashboard-app .lista-reciente {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.dashboard-app .elemento-reciente {
+.dashboard-app .fila-actividad-reciente {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
-    transition: border-color 0.25s ease;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--superficie);
+    overflow-wrap: anywhere;
 }
 
-.dashboard-app .elemento-reciente:last-child {
-    border-bottom: none;
-    padding-bottom: 4px;
+.dashboard-app .fila-actividad-reciente h3 {
+    margin: 0;
+    font-size: .95rem;
+    font-weight: 650;
 }
 
-.dashboard-app .elemento-reciente:first-child {
-    padding-top: 4px;
+.dashboard-app .fila-actividad-reciente time {
+    color: var(--texto-atenuado);
+    font-size: .8rem;
 }
 
-.dashboard-app .info-elemento-reciente {
-    display: flex;
+.dashboard-app .inicio-enlace {
+    display: inline-flex;
     align-items: center;
-    gap: 14px;
-}
-
-.dashboard-app .punto-estado {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    transition: background-color 0.25s ease;
-}
-
-.dashboard-app .punto-estado.punto-primario {
-    background-color: var(--purple-brand);
-    box-shadow: 0 0 0 3px rgba(79, 38, 198, 0.15);
-}
-
-.dashboard-app .punto-estado.punto-secundario {
-    background-color: #C5B6F5;
-}
-
-.dashboard-app .titulo-actividad {
-    font-size: 0.95rem;
-    font-weight: 600;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    max-width: 100%;
+    margin-top: 16px;
+    padding: 8px 14px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
     color: var(--texto-oscuro);
-    transition: color 0.25s ease;
+    font-size: .85rem;
+    font-weight: 650;
+    text-decoration: none;
 }
 
-.dashboard-app .tiempo-elemento-reciente {
-    font-size: 0.88rem;
-    color: #8F8BA0;
-    font-weight: 500;
-    transition: color 0.25s ease;
+.dashboard-app .fila-actividad-reciente .inicio-enlace {
+    margin-top: 0;
 }
 
-/* =================================================================
-   MODO OSCURO (html.dark .dashboard-app) - Screenshot 1
-   ================================================================= */
-
-html.dark .dashboard-app {
-    --fondo-app: #12101F;
-    --texto-oscuro: #FFFFFF;
-    --texto-atenuado: #8E89A8;
+.dashboard-app .inicio-enlace:hover,
+.dashboard-app .boton-salir:not(:disabled):hover {
+    border-color: var(--acento);
+    color: var(--acento);
 }
 
-html.dark .dashboard-app .saludo h1 {
-    color: #FFFFFF;
+.dashboard-app .inicio-enlace.btn-hero {
+    margin-top: 24px;
+    border-color: transparent;
+    background: #FFFFFF;
+    color: #4F26C6;
 }
 
-html.dark .dashboard-app .saludo p {
-    color: #8E89A8;
+.dashboard-app .inicio-enlace.btn-hero:hover {
+    background: #F0E8FF;
 }
 
 html.dark .dashboard-app .tarjeta-hero {
-    background: linear-gradient(150deg, #441FA6 0%, #36178A 100%);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    --foco: #CBB8FF;
+    border-color: var(--borde);
+    background: var(--superficie);
+    color: var(--texto-oscuro);
 }
 
-html.dark .dashboard-app .tarjeta-modulo {
-    background-color: #1C1833;
-    border-color: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+html.dark .dashboard-app .hero-temas {
+    color: var(--texto-atenuado);
 }
 
-html.dark .dashboard-app .tarjeta-modulo:hover {
-    background-color: #211D3B;
-    border-color: rgba(167, 139, 250, 0.25);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+html.dark .dashboard-app .hero-watermark {
+    display: none;
 }
 
-html.dark .dashboard-app .icono-modulo-badge {
-    background-color: #2B224E;
-    color: #A78BFA;
+html.dark .dashboard-app .inicio-enlace.btn-hero {
+    background: var(--acento);
+    color: #211541;
 }
 
-html.dark .dashboard-app .tarjeta-modulo-titulo {
-    color: #FFFFFF;
+html.dark .dashboard-app .inicio-enlace.btn-hero:hover {
+    background: #E1D5FF;
 }
 
-html.dark .dashboard-app .tarjeta-modulo-desc {
-    color: #8E89A8;
+.dashboard-app .inicio-contenido :focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 3px;
 }
 
-html.dark .dashboard-app .seccion-reciente {
-    background-color: #1C1833;
-    border-color: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+@container inicio (min-width: 620px) {
+    .dashboard-app .inicio-tareas {
+        grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+        grid-template-areas:
+            'practica modulos'
+            'reciente modulos';
+        grid-template-rows: auto 1fr;
+    }
+
+    .dashboard-app .tarjeta-hero { grid-area: practica; }
+    .dashboard-app .inicio-modulos { grid-area: modulos; }
+    .dashboard-app .seccion-reciente { grid-area: reciente; }
 }
 
-html.dark .dashboard-app .reciente-encabezado {
-    color: #FFFFFF;
-}
-
-html.dark .dashboard-app .elemento-reciente {
-    border-bottom-color: rgba(255, 255, 255, 0.05);
-}
-
-html.dark .dashboard-app .titulo-actividad {
-    color: #FFFFFF;
-}
-
-html.dark .dashboard-app .tiempo-elemento-reciente {
-    color: #8E89A8;
-}
-
-html.dark .dashboard-app .punto-estado.punto-primario {
-    background-color: #8B5CF6;
-    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
-}
-
-html.dark .dashboard-app .punto-estado.punto-secundario {
-    background-color: #634BA6;
-}
-
-/* Responsividad */
-@media (max-width: 900px) {
+@media (max-width: 820px) {
     .dashboard-app {
         flex-direction: column;
     }
 
     .dashboard-app .contenido-principal {
-        padding: 24px 20px;
+        padding-top: 24px;
     }
 
-    .dashboard-app .saludo h1 {
-        font-size: 1.75rem;
+    .dashboard-inicio .barra-lateral .menu-navegacion {
+        flex-wrap: wrap;
+        gap: 8px;
+        overflow: visible;
     }
-
-    .dashboard-app .tarjeta-hero {
-        padding: 28px 24px;
-        min-height: auto;
-    }
-
-    .dashboard-app .hero-watermark-wrapper {
-        opacity: 0.35;
-        right: -25px;
-    }
-
-    .dashboard-app .hero-watermark {
-        width: 240px;
-    }
-
-    .dashboard-app .fila-modulos {
-        grid-template-columns: 1fr;
-        gap: 16px;
-    }
-
-    .dashboard-app .seccion-reciente {
-        padding: 24px 20px;
-    }
-}
-/* La práctica tiene prioridad; las demás tareas quedan a un clic. */
-.dashboard-app .contenido-principal {
-    min-width: 0;
-    width: 100%;
-    margin-inline: auto;
-}
-.dashboard-app .inicio-tareas {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: 18px;
-    margin-bottom: 24px;
-}
-.dashboard-app .tarjeta-hero {
-    margin: 0;
-    min-height: 290px;
-    padding: clamp(24px, 4vw, 46px);
-    border-radius: 18px;
-    background-color: #4D24B6;
-    background-image: repeating-linear-gradient(0deg, transparent 0 31px, #FFFFFF0F 31px 32px);
-    box-shadow: none;
-}
-html.dark .dashboard-app .tarjeta-hero { background-color: #401C9D; background-image: repeating-linear-gradient(0deg, transparent 0 31px, #FFFFFF12 31px 32px); box-shadow: none; }
-.dashboard-app .hero-info { max-width: 35ch; }
-.dashboard-app .hero-watermark-wrapper { top: auto; bottom: -28px; right: -32px; transform: none; opacity: .28; }
-.dashboard-app .hero-watermark { width: clamp(150px, 23vw, 290px); }
-.dashboard-app .fila-modulos {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: 1fr;
-    gap: 12px;
-    margin: 0;
-}
-.dashboard-app .tarjeta-modulo {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    align-content: center;
-    align-items: center;
-    gap: 4px 13px;
-    box-shadow: none;
-    border: 1px solid #E1D8F1;
-    border-radius: 14px;
-    padding: 21px 19px;
-}
-.dashboard-app .tarjeta-modulo:hover { transform: none; border-color: #967AE2; }
-html.dark .dashboard-app .tarjeta-modulo { border-color: #3B315B; box-shadow: none; }
-html.dark .dashboard-app .tarjeta-modulo:hover { border-color: #A78BFA; }
-.dashboard-app .icono-modulo-badge { grid-row: 1 / 3; margin: 0; }
-.dashboard-app .tarjeta-modulo-titulo { margin: 0; font-size: 1.04rem; }
-.dashboard-app .tarjeta-modulo-desc { grid-column: 2; font-size: .86rem; }
-.dashboard-app .flecha-modulo { grid-column: 3; grid-row: 1 / 3; color: var(--purple-brand); font-size: 1.08rem; }
-html.dark .dashboard-app .flecha-modulo { color: #A78BFA; }
-.dashboard-app .seccion-reciente { border-radius: 14px; padding: 22px; box-shadow: none; }
-.dashboard-app .tarjeta-modulo:focus-visible, .dashboard-app .btn-hero:focus-visible {
-    outline: 2px solid #A78BFA;
-    outline-offset: 3px;
-}
-@media (max-width: 650px) {
-    .dashboard-app .inicio-tareas { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .dashboard-app .tarjeta-hero { min-height: 0; }
-    .dashboard-app .encabezado-superior { flex-wrap: wrap; gap: 12px; }
-    .dashboard-app .acciones-encabezado { flex-wrap: wrap; gap: 8px; }
 }

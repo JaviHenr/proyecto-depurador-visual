@@ -1,6 +1,9 @@
 <?php
 
-use App\Http\Controllers\Aula\{ActividadController, CodigoController, EstudianteController, SeccionController};
+use App\Http\Controllers\Aula\ActividadController;
+use App\Http\Controllers\Aula\CodigoController;
+use App\Http\Controllers\Aula\EstudianteController;
+use App\Http\Controllers\Aula\SeccionController;
 use Illuminate\Support\Facades\Route;
 
 // Incluir una sola vez desde web.php: require __DIR__.'/aula.php';
@@ -27,6 +30,7 @@ Route::middleware('auth')->name('aula.')->group(function () {
     Route::post('/codigos', [CodigoController::class, 'store'])->name('codigos.store');
     Route::get('/codigos/{codigo}/editar', [CodigoController::class, 'edit'])->whereNumber('codigo')->name('codigos.edit');
     Route::put('/codigos/{codigo}', [CodigoController::class, 'update'])->whereNumber('codigo')->name('codigos.update');
+    Route::put('/codigos/{codigo}/evaluacion-docente', [CodigoController::class, 'evaluar'])->whereNumber('codigo')->name('codigos.evaluar');
     Route::delete('/codigos/{codigo}', [CodigoController::class, 'destroy'])->whereNumber('codigo')->name('codigos.destroy');
 });
 

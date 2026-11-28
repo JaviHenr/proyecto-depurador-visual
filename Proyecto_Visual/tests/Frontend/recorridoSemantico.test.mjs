@@ -16,10 +16,10 @@ const documento = () => JSON.parse(readFileSync(new URL('tests/Fixtures/activida
 const referencia = { codigo: 5, huella_traza: 'a'.repeat(64) };
 const resultado = (numeroPaso, correcto, valorEsperado) => ({ numeroPaso, correcto, valorEsperado, tipoError: correcto ? null : 'CondicionErronea', mensaje: 'Retroalimentación del motor' });
 
-function recorrido(t, validar, traza = documento()) {
+function recorrido(t, validar, traza = documento(), evaluable = false) {
     const scope = effectScope();
     const ejemplo = shallowRef({ ...convertirTraza(traza, codigoEjemploSemantico), referenciaTraza: referencia });
-    const visor = scope.run(() => useDepurador(ejemplo, validar));
+    const visor = scope.run(() => useDepurador(ejemplo, validar, shallowRef(evaluable)));
     t.after(() => scope.stop());
     return { visor, ejemplo };
 }
@@ -129,4 +129,30 @@ test('una modificación con valor decimal queda en el recorrido sin pedir un ent
     const vista = convertirTraza(traza, codigoEjemploSemantico);
     assert.equal(vista.pasos[0].reto, undefined);
     assert.equal(vista.pasos[0].memoria.contador, 1.5);
+});
+
+test('la evaluación permite continuar solo después de un veredicto válido y conserva el recorrido al retroceder', async t => {
+    const intentos = [];
+    const { visor } = recorrido(t, async (_, paso, _valor, _signal, intento) => {
+        intentos.push(intento);
+        if (intentos.length === 1) throw new Error('Sin conexión');
+        return resultado(paso, paso !== 1, 0);
+    }, documento(), true);
+    visor.avanzar();
+    await responder(visor, '0');
+    assert.equal(visor.respondidos.value.size, 0);
+    assert.equal(visor.puedeContinuarSinAcertar.value, false);
+    await responder(visor, '8');
+    assert.equal(visor.puedeContinuarSinAcertar.value, true);
+    assert.equal(visor.respondidos.value.size, 1);
+    visor.continuarSinAcertar();
+    visor.avanzar();
+    visor.retroceder();
+    assert.equal(visor.paso.value.numeroPaso, 1);
+    assert.equal(visor.confirmado.value, true);
+    assert.match(intentos[0], /^[a-f0-9]{32}$/);
+    assert.equal(intentos[0], intentos[1]);
+    visor.reiniciar();
+    assert.equal(visor.intentoEvaluacion.value, null);
+    assert.equal(visor.respondidos.value.size, 0);
 });

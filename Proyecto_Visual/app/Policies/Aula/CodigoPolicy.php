@@ -19,8 +19,12 @@ class CodigoPolicy
 
     public function view(Authenticatable $usuario, Codigo $codigo): bool
     {
-        return $this->esAutor($usuario, $codigo)
-            || ($usuario->rol === 'profesor' && $codigo->visibleParaProfesor($usuario));
+        return $this->esAutor($usuario, $codigo) || $this->evaluar($usuario, $codigo);
+    }
+
+    public function evaluar(Authenticatable $usuario, Codigo $codigo): bool
+    {
+        return $usuario->rol === 'profesor' && $codigo->visibleParaProfesor($usuario);
     }
 
     public function update(Authenticatable $usuario, Codigo $codigo): bool
