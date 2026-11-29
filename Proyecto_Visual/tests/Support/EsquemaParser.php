@@ -5,7 +5,7 @@ namespace Tests\Support;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/** Fixture del esquema educativo, independiente de las migraciones existentes. */
+/** Fixture del esquema educativo para las pruebas en SQLite. */
 class EsquemaParser
 {
     public static function crear(): void
@@ -58,9 +58,12 @@ class EsquemaParser
             $table->string('formato', 20);
             $table->text('contenido_codigo');
             $table->json('traza_json')->nullable();
+            $table->json('evaluacion')->nullable();
             $table->date('fecha_creacion_codigo');
             $table->foreign('id_usuario')->references('id_usuario')->on('usuario');
             $table->foreign('id_actividad')->references('id_actividad')->on('actividad');
         });
+        $evaluacionDocente = require database_path('migrations/2026_11_27_053302_crear_evaluacion_docente.php');
+        $evaluacionDocente->up();
     }
 }

@@ -8,6 +8,7 @@ defineProps<{
     esperando: boolean;
     puedeIniciar: boolean;
     puedeAvanzar: boolean;
+    destacarAccion: boolean;
     intervalo: number;
 }>();
 
@@ -25,18 +26,18 @@ defineEmits<{
     <section class="dv-panel controles" aria-label="Controles de ejecución">
         <div class="fila-controles">
             <div class="botones">
-                <button type="button" class="dv-boton dv-primario" :disabled="!puedeIniciar" @click="$emit('iniciar')">
+                <button type="button" class="dv-boton" :class="{ 'dv-primario': destacarAccion && puedeIniciar && !reproduciendo }" :disabled="!puedeIniciar" @click="$emit('iniciar')">
                     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6 3.5v13l10-6.5z" /></svg>
                     {{ indice < 0 ? 'Iniciar' : 'Reanudar' }}
                 </button>
-                <button type="button" class="dv-boton" :disabled="!reproduciendo" @click="$emit('pausar')">
+                <button type="button" class="dv-boton" :class="{ 'dv-primario': destacarAccion && reproduciendo }" :disabled="!reproduciendo" @click="$emit('pausar')">
                     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 4h3v12H5zm7 0h3v12h-3z" /></svg>
                     Pausar
                 </button>
                 <button type="button" class="dv-boton" :disabled="indice < 0" @click="$emit('retroceder')">
                     <span aria-hidden="true">←</span> Retroceder
                 </button>
-                <button type="button" class="dv-boton" :disabled="!puedeAvanzar" @click="$emit('avanzar')">
+                <button type="button" class="dv-boton" :class="{ 'dv-primario': destacarAccion && puedeAvanzar && !puedeIniciar && !reproduciendo }" :disabled="!puedeAvanzar" @click="$emit('avanzar')">
                     Avanzar <span aria-hidden="true">→</span>
                 </button>
                 <button type="button" class="dv-boton" :disabled="indice < 0" @click="$emit('reiniciar')">Reiniciar</button>
@@ -64,14 +65,14 @@ defineEmits<{
 <style scoped>
 .controles { padding: 20px 22px; margin-bottom: 22px; }
 .fila-controles, .botones, .ajustes-recorrido, .velocidad, .estado-ejecucion, .estado { display: flex; align-items: center; }
-.fila-controles { justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
-.ajustes-recorrido { gap: 8px 14px; flex-wrap: wrap; min-width: 0; }
-.botones { gap: 6px; flex-wrap: wrap; }
+.fila-controles { justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.ajustes-recorrido { gap: 16px; flex-wrap: wrap; min-width: 0; }
+.botones { gap: 8px; flex-wrap: wrap; }
 .botones svg { width: 14px; height: 14px; }
-.velocidad { gap: 9px; color: #82738f; font-size: 12px; }
+.velocidad { gap: 8px; color: #82738f; font-size: 12px; }
 .velocidad select { padding: 7px 10px; border: 1px solid #e5ddef; border-radius: 9px; color: #60516e; background: #fcfaff; }
 .estado-ejecucion { justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 18px 0 9px; color: #8a7d96; font-size: 12px; }
-.estado { gap: 7px; }
+.estado { gap: 8px; }
 .estado.esperando { color: #91671f; }
 .estado.reproduciendo { color: #6841cc; }
 .punto { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

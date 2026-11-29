@@ -14,8 +14,9 @@ const props = defineProps<{
     respuesta: string;
     feedback: FeedbackPaso | null;
     validando: boolean;
+    puedeContinuarSinAcertar?: boolean;
 }>();
-defineEmits<{ confirmar: []; 'update:respuesta': [valor: string] }>();
+defineEmits<{ confirmar: []; continuar: []; 'update:respuesta': [valor: string] }>();
 const campo = ref<HTMLInputElement | null>(null);
 const guardarCampo = (elemento: unknown) => { campo.value = elemento as HTMLInputElement | null; };
 const variablePendiente = computed(() => props.esperando && props.paso?.reto?.tipo === 'variable' ? props.paso.reto.variable : null);
@@ -96,6 +97,7 @@ watch(() => [props.indice, props.esperando], async () => {
                 <p v-if="feedback" id="feedback-paso" class="feedback" :class="feedback.tipo" :role="feedback.tipo === 'error' ? 'alert' : 'status'">{{ feedback.texto }}
                     <span v-if="feedback.valorEsperado !== undefined" class="esperado">Respuesta esperada: {{ typeof feedback.valorEsperado === 'boolean' ? (feedback.valorEsperado ? 'Verdadero' : 'Falso') : feedback.valorEsperado }}.</span>
                 </p>
+                <button v-if="puedeContinuarSinAcertar" type="button" class="dv-boton continuar" :disabled="validando" @click="$emit('continuar')">Continuar sin acertar</button>
             </form>
 
             <section v-for="[nombre, valores] in arreglos" :key="nombre" class="arreglo" :aria-label="`Arreglo ${nombre}`">
@@ -125,17 +127,18 @@ watch(() => [props.indice, props.esperando], async () => {
 </template>
 
 <style scoped>
+.continuar { margin-top: 10px; }
 .panel-memoria { overflow: hidden; }
 .cuerpo-memoria { padding: 24px; }
 .paso-cabecera { margin-bottom: 22px; }
 .rotulo { display: block; color: #9b88ae; font-size: 11px; margin-bottom: 7px; }
 .paso-cabecera h3 { font-size: 18px; font-weight: 600; color: #6343b4; }
 .paso-cabecera p { margin-top: 9px; color: #8a7a99; font-size: 13px; line-height: 1.65; }
-.variables { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.variables { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .variable { min-width: 0; padding: 16px; border: 1px solid #e9e0f2; border-radius: 13px; background: #fdfbff; }
 .variable.cambio { border-color: #d7c5f5; background: #f3edfc; }
 .variable.pregunta { grid-column: 1 / -1; padding: 18px; border-color: #d9c5f7; background: #f7f2fe; }
-.nombre-variable, .nombre-arreglo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; }
+.nombre-variable, .nombre-arreglo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .nombre-variable code, .nombre-arreglo code, .variable label { color: #63546e; font-size: 13px; }
 .variable label { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .tipo { color: #a18fab; font-size: 10px; }
@@ -144,9 +147,9 @@ watch(() => [props.indice, props.esperando], async () => {
 .variable input::placeholder { color: #b4a0c2; }
 .anterior { display: block; margin-top: 9px; color: #9885a6; font-size: 11px; font-style: italic; }
 .pista { margin-top: 12px; color: #9787a1; font-size: 12px; line-height: 1.6; }
-.condicion-pregunta { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; border: 1px solid #d9c5f7; border-radius: 12px; }
+.condicion-pregunta { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; border: 1px solid #d9c5f7; border-radius: 12px; }
 .condicion-pregunta legend { padding: 0 5px; font-weight: 600; }
-.condicion-pregunta label { display: inline-flex; align-items: center; gap: 6px; }
+.condicion-pregunta label { display: inline-flex; align-items: center; gap: 8px; }
 .condicion-pregunta input { accent-color: #7455ef; }
 html.dark .condicion-pregunta { border-color: #524174; color: #e4dcf3; }
 .esperado { display: block; margin-top: 6px; font-weight: 600; }
@@ -162,7 +165,7 @@ html.dark .condicion-pregunta { border-color: #524174; color: #e4dcf3; }
 .celda.actual { border-color: #9b74df; background: #eae0fb; box-shadow: 0 0 0 1px #cbb5ef; }
 .celda.actual strong { color: #7043bf; }
 .ciclo { margin-top: 24px; padding: 16px; border-radius: 12px; background: #faf7fc; color: #8c779a; font-size: 11px; }
-.ciclo > div { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.ciclo > div { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .ciclo strong { color: #448264; font-weight: 500; }
 .ciclo strong.falsa { color: #b47849; }
 .vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 350px; padding: 30px; text-align: center; }

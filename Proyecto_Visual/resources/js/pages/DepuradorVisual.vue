@@ -4,12 +4,14 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onScopeDispose, ref, watch } from 'vue';
 import BarraLateral from '../components/BarraLateral.vue';
 import BotonModoOscuro from '../components/BotonModoOscuro.vue';
+import PanelEvaluacionDocente from '../components/aula/PanelEvaluacionDocente.vue';
 import ControlesEjecucion from '../components/depurador/ControlesEjecucion.vue';
 import VisorCodigo from '../components/depurador/VisorCodigo.vue';
 import PanelMemoria from '../components/depurador/PanelMemoria.vue';
 import { ejemplosDepuracion, type EjemploDepuracion } from '../lib/ejemplosDepuracion';
 import { useDepurador } from '../composables/useDepurador';
-import { validarPaso } from '../lib/motorSemantico';
+import type { EvaluacionDocente, ResumenEvaluacion } from '../types/aula';
+import { guardarEvaluacion, validarPaso } from '../lib/motorSemantico';
 import { convertirTraza, fuenteDesdeJSON, normalizarFuente } from '../lib/trazaSemantica';
 
 interface CodigoCargado {
@@ -24,6 +26,7 @@ interface CodigoCargado {
     huella: string;
     huella_traza: string | null;
     traza_json: Record<string, unknown> | null;
+    evaluacion: ResumenEvaluacion | null;
 }
 
 const props = defineProps<{
@@ -31,6 +34,10 @@ const props = defineProps<{
     autorCodigo: { nombre: string; email: string | null } | null;
     actividadCodigo: string | null;
     permisosCodigo: { editar: boolean };
+    abrirEditor?: boolean;
+    puedeEvaluar?: boolean;
+    abrirEvaluacion?: boolean;
+    evaluacionDocente?: EvaluacionDocente | null;
 }>();
 
 const rutas = { inicio: '/dashboard', secciones: '/secciones', codigos: '/codigos', logout: '/logout' };
@@ -109,16 +116,63 @@ const ejemplo = computed<EjemploDepuracion>(() => props.codigo
     : ejemploId.value === 'json-externo'
         ? trazaJSON.value ?? { id: 'json-externo', titulo: 'JSON del motor', descripcion: 'Selecciona un archivo JSON externo para recorrer sus instrucciones.', archivo: archivoJSON.value || 'JSON del motor', codigo: '', pasos: [] }
         : (ejemplosDepuracion.find(item => item.id === ejemploId.value) ?? ejemplosDepuracion[0]));
+const permisoEvaluacion = computed(() => !!props.codigo && props.permisosCodigo.editar && rol.value === 'estudiante');
 const {
     indice, confirmado, reproduciendo, modo, puedePredecir, intervalo, respuesta, feedback, validando,
     paso, anterior, memoria, salida, esperando, terminado, estado,
     puedeIniciar, puedeAvanzar, iniciar, pausar, avanzar, retroceder, reiniciar, confirmar,
-} = useDepurador(ejemplo, validarPaso);
+    evaluandoCodigo, intentoEvaluacion, totalEvaluable, respondidos, puedeContinuarSinAcertar, continuarSinAcertar,
+} = useDepurador(ejemplo, validarPaso, permisoEvaluacion);
+const ultimoPuntaje = ref<ResumenEvaluacion | null>(props.codigo?.evaluacion ?? null);
+const intentoGuardado = ref<string | null>(null);
+const errorPuntaje = ref('');
+const guardandoPuntaje = ref(false);
+let solicitudPuntaje: AbortController | null = null;
+
+watch(() => props.codigo?.evaluacion, valor => { ultimoPuntaje.value = valor ?? null; });
+watch(intentoEvaluacion, () => {
+    solicitudPuntaje?.abort();
+    solicitudPuntaje = null;
+    guardandoPuntaje.value = false;
+    errorPuntaje.value = '';
+}, { flush: 'sync' });
+
+async function guardarPuntaje() {
+    const intento = intentoEvaluacion.value;
+    const traza = ejemplo.value.referenciaTraza;
+    if (!evaluandoCodigo.value || !terminado.value || !intento || !traza || !('codigo' in traza)
+        || guardandoPuntaje.value || intentoGuardado.value === intento) return;
+
+    const control = new AbortController();
+    solicitudPuntaje = control;
+    guardandoPuntaje.value = true;
+    errorPuntaje.value = '';
+    try {
+        const resultado = await guardarEvaluacion(traza, intento, control.signal);
+        if (solicitudPuntaje !== control) return;
+        ultimoPuntaje.value = resultado;
+        intentoGuardado.value = intento;
+    } catch (error) {
+        if (solicitudPuntaje !== control) return;
+        errorPuntaje.value = error instanceof Error && !(error instanceof TypeError)
+            ? error.message : 'No se pudo guardar el puntaje. Vuelve a intentarlo.';
+    } finally {
+        if (solicitudPuntaje === control) {
+            solicitudPuntaje = null;
+            guardandoPuntaje.value = false;
+        }
+    }
+}
+
+watch([terminado, evaluandoCodigo], () => { void guardarPuntaje(); });
+onScopeDispose(() => { solicitudPuntaje?.abort(); });
 const ejecutados = computed(() => Math.max(0, indice.value + (confirmado.value ? 1 : 0)));
 const estadoVisible = computed(() => form.processing ? 'Guardando código y generando traza…' : !usaJSON.value ? estado.value : cargandoJSON.value ? 'Cargando JSON…' : fuenteSinGuardar.value ? 'Guarda o inicia para generar la nueva traza' : jsonCompatible.value ? estado.value : props.codigo ? 'Guarda o inicia para generar la traza' : 'Selecciona y carga un JSON');
 
-const editorAbierto = ref(false);
-watch(() => props.codigo?.id_codigo, () => { editorAbierto.value = false; });
+const editorAbierto = ref(props.abrirEditor === true);
+watch([() => props.codigo?.id_codigo, () => props.abrirEditor], () => {
+    editorAbierto.value = props.abrirEditor === true;
+});
 
 function guardarCodigo(iniciarDespues = false) {
     if (!props.codigo || !props.permisosCodigo.editar || form.processing) return;
@@ -302,7 +356,9 @@ function cerrarSesion() {
                 <div>
                     <Link v-if="codigo" :href="rutas.codigos" class="dv-volver">← Volver a códigos</Link>
                     <h1>{{ codigo ? codigo.nombre_codigo : 'Depuración visual' }}</h1>
-                    <p>{{ codigo ? 'Edita tu programa Python y recorre su traza de ejecución.' : 'Sigue el código y descubre cómo cambia la memoria.' }}</p>
+                    <p v-if="!codigo">Sigue el código y descubre cómo cambia la memoria.</p>
+                    <p v-else-if="permisosCodigo.editar">Edita tu programa Python y recorre su traza de ejecución.</p>
+                    <p v-else>Consulta el programa Python y recorre su traza de ejecución.</p>
                     <Link v-if="!codigo" href="/codigos/nuevo" class="dv-volver">Escribir código Python</Link>
                 </div>
                 <div class="dv-acciones-cuenta">
@@ -341,7 +397,7 @@ function cerrarSesion() {
                             <p v-if="errorJSON" class="dv-aviso error" role="alert">{{ errorJSON }}</p>
                             <p v-if="usaJSON && instruccionesJSON">Esta vista muestra las instrucciones del JSON por línea.</p>
                             <div class="dv-editor-pie">
-                                <button type="button" class="dv-boton dv-primario" :disabled="cargandoJSON || !archivoJSON || fuenteSinGuardar" @click="cargarJSON">Cargar JSON</button>
+                                <button type="button" class="dv-boton" :disabled="cargandoJSON || !archivoJSON || fuenteSinGuardar" @click="cargarJSON">Cargar JSON</button>
                                 <button type="button" class="dv-boton" :disabled="cargandoJSON" @click="actualizarArchivos()">Actualizar lista</button>
                                 <button v-if="codigo && ejemploCompatible && jsonActivo" type="button" class="dv-boton" @click="jsonActivo = false; reiniciar()">Usar ejemplo local</button>
                             </div>
@@ -388,13 +444,23 @@ function cerrarSesion() {
                         <textarea :disabled="form.processing" v-model="form.contenido_codigo" @keydown="insertarIndentacion" required maxlength="5000" rows="16" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" />
                     </label>
                     <div class="dv-editor-pie">
-                        <button type="submit" class="dv-boton dv-primario" :disabled="form.processing || !form.isDirty">
+                        <button type="submit" class="dv-boton" :class="{ 'dv-primario': form.isDirty && !form.processing && !esperando }" :disabled="form.processing || !form.isDirty">
                             {{ form.processing ? 'Generando traza…' : 'Guardar cambios' }}
                         </button>
                         <span>{{ form.contenido_codigo.split('\n').length }} líneas · {{ form.contenido_codigo.length }} caracteres</span>
                     </div>
                 </form>
             </section>
+
+            <PanelEvaluacionDocente
+                v-if="codigo && (puedeEvaluar || evaluacionDocente)"
+                :key="codigo.id_codigo"
+                :id-codigo="codigo.id_codigo"
+                :huella="codigo.huella"
+                :evaluacion="evaluacionDocente ?? null"
+                :puede-evaluar="puedeEvaluar === true"
+                :abrir="abrirEvaluacion === true"
+            />
 
             <div v-if="codigo && !ejemploCompatible && !usaJSON" class="dv-aviso informacion" role="status">
                 Guarda o inicia este programa Python para generar su traza de ejecución.
@@ -406,6 +472,7 @@ function cerrarSesion() {
                 v-model:intervalo="intervalo"
                 :estado="estadoVisible" :indice="indice" :total="ejemplo.pasos.length" :ejecutados="ejecutados"
                 :reproduciendo="reproduciendo" :esperando="esperando"
+                :destacar-accion="!esperando && !(editorAbierto && form.isDirty && !form.processing)"
                 :puede-iniciar="!form.processing && (puedeIniciar || necesitaGenerarTraza)" :puede-avanzar="!form.processing && puedeAvanzar"
                 @iniciar="iniciarCodigo" @pausar="pausar" @retroceder="retroceder" @avanzar="avanzar" @reiniciar="reiniciar"
             >
@@ -426,13 +493,29 @@ function cerrarSesion() {
                 </template>
             </ControlesEjecucion>
 
+            <div v-if="evaluandoCodigo || ultimoPuntaje" class="dv-panel dv-puntaje">
+                <p v-if="ultimoPuntaje" role="status">
+                    <strong>{{ intentoEvaluacion && intentoGuardado === intentoEvaluacion ? 'Puntaje del recorrido' : 'Último puntaje' }}:</strong>
+                    {{ ultimoPuntaje.aciertos }}/{{ ultimoPuntaje.total }} pasos acertados
+                    ({{ Math.round(ultimoPuntaje.aciertos * 100 / ultimoPuntaje.total) }} %)
+                </p>
+                <p v-if="evaluandoCodigo && !terminado">
+                    {{ respondidos.size }}/{{ totalEvaluable }} preguntas respondidas · Solo cuenta el primer intento válido.
+                    El recorrido terminado reemplaza el puntaje anterior.
+                </p>
+                <p v-if="guardandoPuntaje" role="status">Guardando puntaje…</p>
+                <p v-if="errorPuntaje" role="alert">{{ errorPuntaje }}</p>
+                <button v-if="errorPuntaje && evaluandoCodigo && terminado" type="button" class="dv-boton" @click="guardarPuntaje">Reintentar guardar puntaje</button>
+            </div>
+
             <div class="dv-columnas">
                 <VisorCodigo :titulo="usaJSON && instruccionesJSON ? 'Instrucciones del JSON' : 'Código fuente'" :codigo="ejemplo.codigo" :archivo="ejemplo.archivo" :linea="paso?.linea ?? null" :esperando="esperando" />
                 <PanelMemoria
                     v-model:respuesta="respuesta"
                     :paso="paso" :indice="indice" :memoria="memoria" :anterior="anterior"
                     :esperando="esperando" :confirmado="confirmado" :feedback="feedback" :validando="validando"
-                    @confirmar="confirmar"
+                    :puede-continuar-sin-acertar="puedeContinuarSinAcertar"
+                    @continuar="continuarSinAcertar" @confirmar="confirmar"
                 />
                 <section class="dv-panel dv-consola" aria-labelledby="titulo-consola">
                     <header class="dv-panel-cabecera"><h2 id="titulo-consola">Consola de salida</h2><span v-if="terminado" class="dv-completado">Finalizado</span></header>
@@ -448,6 +531,8 @@ function cerrarSesion() {
 </template>
 
 <style>
+.depurador-app .dv-puntaje { display: grid; gap: 8px; padding: 16px; }
+.depurador-app .dv-puntaje button { justify-self: start; }
 /* Todas las reglas están limitadas a esta página; no cambian las otras vistas. */
 .depurador-app { --dv-violeta: #7455ef; display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; background: #faf7f3; color: #414454; font: 14px/1.55 'Segoe UI', system-ui, sans-serif; }
 .depurador-app *, .depurador-app *::before, .depurador-app *::after { box-sizing: border-box; }
@@ -469,15 +554,15 @@ function cerrarSesion() {
 .depurador-app .dv-salir:hover { background: #f0f5ff; }
 .depurador-app .dv-seleccion { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-bottom: 22px; padding: 22px 24px; border: 1px solid #dfd2f8; border-radius: 20px; background: #ebe4fa; }
 .depurador-app .dv-ejercicio { flex: 1; min-width: 240px; }
-.depurador-app .dv-ejercicio > label { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; color: #715691; font-size: 12px; }
+.depurador-app .dv-ejercicio > label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #715691; font-size: 12px; }
 .depurador-app .dv-ejercicio select { max-width: 100%; width: 390px; padding: 9px 32px 9px 11px; border: 1px solid #d6c6ed; border-radius: 10px; background: #f9f6ff; color: #6846aa; font-size: 14px; font-weight: 600; }
 .depurador-app .dv-nombre-codigo { display: block; color: #6846aa; font-size: 16px; }
 .depurador-app .dv-ejercicio p { margin-top: 10px; color: #8b779f; font-size: 12px; }
 .depurador-app .dv-modos-compactos { min-width: 0; margin: 0; padding: 0; border: 0; }
-.depurador-app .dv-modos-compactos label { display: flex; align-items: center; justify-content: center; gap: 7px; flex: 1; padding: 6px 12px; border-radius: 8px; color: #937bac; font-size: 12px; cursor: pointer; }
+.depurador-app .dv-modos-compactos label { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; padding: 6px 12px; border-radius: 8px; color: #937bac; font-size: 12px; cursor: pointer; }
 .depurador-app .dv-modos-compactos input { margin: 0; width: 12px; height: 12px; }
 .depurador-app .dv-panel { min-width: 0; border: 1px solid #eee6f4; border-radius: 20px; background: #fff; box-shadow: 0 10px 28px #4e357005; }
-.depurador-app .dv-panel-cabecera { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 17px 21px; border-bottom: 1px solid #efe8f6; }
+.depurador-app .dv-panel-cabecera { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 17px 21px; border-bottom: 1px solid #efe8f6; }
 .depurador-app .dv-panel-cabecera h2 { color: #765592; font-size: 14px; font-weight: 600; }
 .depurador-app .dv-aviso { margin-bottom: 20px; padding: 13px 16px; border: 1px solid #d9ccef; border-radius: 12px; background: #f6f1fd; color: #765592; font-size: 12px; }
 .depurador-app .dv-aviso.correcto { border-color: #d0e5d8; background: #edf7f0; color: #477d5d; }
@@ -485,15 +570,15 @@ function cerrarSesion() {
 .depurador-app .dv-aviso.lectura { border-color: #d7dce9; background: #f4f6fa; color: #657087; }
 .depurador-app .dv-aviso.informacion a { color: #6542d6; font-weight: 600; }
 .depurador-app .dv-editor { overflow: hidden; margin-bottom: 22px; }
-.depurador-app .dv-editor-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.depurador-app .dv-editor-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .depurador-app .dv-editor-cuerpo { padding: 22px; }
-.depurador-app .dv-campos-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; gap: 13px; margin-bottom: 16px; }
-.depurador-app .dv-campos-editor label, .depurador-app .dv-codigo-label { display: grid; gap: 6px; color: #766184; font-size: 12px; }
+.depurador-app .dv-campos-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 150px; gap: 16px; margin-bottom: 16px; }
+.depurador-app .dv-campos-editor label, .depurador-app .dv-codigo-label { display: grid; gap: 8px; color: #766184; font-size: 12px; }
 .depurador-app .dv-campos-editor input { min-width: 0; width: 100%; padding: 9px 11px; border: 1px solid #e0d5ed; border-radius: 9px; background: #fdfbff; color: #5f4d6c; }
 .depurador-app .dv-codigo-label textarea { width: 100%; min-height: 290px; padding: 15px; overflow: auto; resize: vertical; border: 1px solid #e0d5ed; border-radius: 10px; background: #fcfaff; color: #554960; font: 13px/1.75 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; white-space: pre; }
-.depurador-app .dv-editor-pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 14px; color: #94869f; font-size: 11px; }
+.depurador-app .dv-editor-pie { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; color: #94869f; font-size: 11px; }
 .depurador-app .dv-etiqueta { display: inline-block; padding: 3px 8px; border-radius: 7px; background: #f4eefb; color: #9b85ae; font-size: 10px; font-weight: 400; }
-.depurador-app .dv-boton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 37px; padding: 8px 13px; border: 1px solid #e4d9f1; border-radius: 10px; background: #faf7fe; color: #8d75a3; font-size: 12px; }
+.depurador-app .dv-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 37px; padding: 8px 13px; border: 1px solid #e4d9f1; border-radius: 10px; background: #faf7fe; color: #8d75a3; font-size: 12px; }
 .depurador-app .dv-boton:not(:disabled):hover { border-color: #c8b2e7; background: #f1e9fc; }
 .depurador-app .dv-primario { border-color: var(--dv-violeta); background: var(--dv-violeta); color: #fff; }
 .depurador-app .dv-primario:not(:disabled):hover { border-color: #6345d1; background: #6345d1; }
@@ -545,6 +630,10 @@ function cerrarSesion() {
     --rec-acento: #4F26C6;
     --rec-alerta: #795217;
     --rec-modo-activo: #4F26C6;
+    --rec-foco: #4F26C6;
+    display: grid;
+    align-content: start;
+    gap: 24px;
 }
 html.dark .depurador-app .dv-recorrido {
     --rec-superficie: #1C1833;
@@ -557,14 +646,27 @@ html.dark .depurador-app .dv-recorrido {
     --rec-acento: #C5B6F5;
     --rec-alerta: #F4D38A;
     --rec-modo-activo: #6840CE;
+    --rec-foco: #DED3FF;
 }
-.depurador-app .dv-recorrido .dv-encabezado { margin-bottom: 18px; }
+.depurador-app .dv-recorrido > * { min-width: 0; }
+.depurador-app .dv-recorrido > :is(.dv-encabezado, .dv-seleccion, .dv-archivo, .dv-aviso, .controles, .dv-nota) { margin-block: 0; }
+.depurador-app .dv-recorrido .dv-encabezado { gap: 16px; }
+.depurador-app .dv-recorrido :focus-visible {
+    outline: 2px solid var(--rec-foco);
+    outline-offset: 3px;
+}
+.depurador-app .dv-recorrido label:has(input[type="radio"]:focus-visible) {
+    outline: 2px solid var(--rec-foco);
+    outline-offset: 3px;
+    position: relative;
+    z-index: 1;
+}
+.depurador-app .dv-recorrido .visor .codigo:focus-visible { outline-offset: -3px; }
 .depurador-app .dv-recorrido .dv-encabezado h1 { overflow-wrap: anywhere; line-height: 1.2; }
 .depurador-app .dv-recorrido .dv-encabezado p { color: var(--rec-secundario); }
 .depurador-app .dv-recorrido .dv-seleccion {
     display: block;
-    margin-bottom: 12px;
-    padding: 14px 18px;
+    padding: 16px;
     background: var(--rec-superficie);
     border-color: var(--rec-borde);
     border-radius: 14px;
@@ -572,13 +674,13 @@ html.dark .depurador-app .dv-recorrido {
 .depurador-app .dv-origen {
     display: grid;
     align-items: start;
-    gap: 14px 20px;
+    gap: 16px;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
 .depurador-app .dv-recorrido .dv-ejercicio { min-width: 0; overflow-wrap: anywhere; }
 .depurador-app .dv-recorrido .dv-ejercicio select { width: 100%; }
-.depurador-app .dv-recorrido .dv-ejercicio > label { color: var(--rec-texto); font-weight: 700; margin-bottom: 6px; }
-.depurador-app .dv-recorrido .dv-ejercicio p:not(.dv-aviso) { color: var(--rec-secundario); margin-top: 6px; }
+.depurador-app .dv-recorrido .dv-ejercicio > label { color: var(--rec-texto); font-weight: 700; margin-bottom: 8px; }
+.depurador-app .dv-recorrido .dv-ejercicio p:not(.dv-aviso) { color: var(--rec-secundario); margin-top: 8px; }
 .depurador-app .dv-recorrido .dv-seleccion { box-shadow: none; }
 .depurador-app .dv-json { min-width: 0; border-inline-start: 1px solid var(--rec-borde); padding-inline-start: 16px; }
 .depurador-app .dv-modos-fila { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -596,7 +698,7 @@ html.dark .depurador-app .dv-recorrido {
 .depurador-app .dv-recorrido .dv-modos-compactos .dv-modos-opciones label.activo { background: var(--rec-modo-activo); color: #fff; font-weight: 600; box-shadow: none; }
 .depurador-app .dv-recorrido .dv-modos-compactos label:has(input:disabled) { opacity: .60; cursor: not-allowed; }
 .depurador-app .dv-modos-compactos input { accent-color: var(--rec-acento); }
-.depurador-app .dv-recorrido .dv-modos-ayuda { color: var(--rec-secundario); font-size: 12px; margin-top: 6px; }
+.depurador-app .dv-recorrido .dv-modos-ayuda { color: var(--rec-secundario); font-size: 12px; margin-top: 8px; }
 .depurador-app .dv-json .dv-editor-pie { justify-content: flex-start; margin-top: 8px; }
 .depurador-app .dv-recorrido .dv-panel { border-color: var(--rec-borde); border-radius: 14px; box-shadow: none; }
 .depurador-app .dv-recorrido .dv-panel-cabecera { border-color: var(--rec-borde); padding: 12px 16px; }
@@ -604,7 +706,6 @@ html.dark .depurador-app .dv-recorrido {
 .depurador-app .dv-recorrido .dv-etiqueta { background: var(--rec-activo); color: var(--rec-acento); overflow-wrap: anywhere; }
 .depurador-app .dv-recorrido .dv-nombre-codigo,
 .depurador-app .dv-recorrido .dv-volver { color: var(--rec-acento); overflow-wrap: anywhere; }
-.depurador-app .dv-recorrido .dv-archivo { margin-bottom: 10px; }
 .depurador-app .dv-archivo-cabecera {
     display: flex;
     justify-content: space-between;
@@ -614,7 +715,7 @@ html.dark .depurador-app .dv-recorrido {
     padding: 10px 16px;
 }
 .depurador-app .dv-archivo-info { flex: 1 1 280px; min-width: 0; }
-.depurador-app .dv-archivo-identidad { display: flex; align-items: baseline; gap: 8px; }
+.depurador-app .dv-archivo-identidad { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .depurador-app .dv-archivo-identidad h2 { font-size: 16px; font-weight: 700; }
 .depurador-app .dv-archivo-detalles { color: var(--rec-secundario); font-size: 12px; overflow-wrap: anywhere; }
 .depurador-app .dv-archivo .dv-editor-cuerpo { border-top: 1px solid var(--rec-borde); }
@@ -623,20 +724,27 @@ html.dark .depurador-app .dv-recorrido {
 .depurador-app .dv-recorrido .dv-editor-acciones [aria-expanded]::after { content: ''; width: .45em; height: .45em; border-right: 1px solid; border-bottom: 1px solid; transform: translateY(-2px) rotate(45deg); }
 .depurador-app .dv-recorrido .dv-editor-acciones [aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 .depurador-app .dv-recorrido .dv-boton:not(.dv-primario) { color: var(--rec-acento); }
-.depurador-app .dv-recorrido .controles { padding: 10px 16px; margin-bottom: 10px; }
+.depurador-app .dv-recorrido .dv-campos-editor input,
+.depurador-app .dv-recorrido .dv-codigo-label textarea {
+    border-color: var(--rec-borde);
+    background: var(--rec-fondo);
+    color: var(--rec-texto);
+}
+.depurador-app .dv-recorrido :is(.dv-editor-pie, .dv-campos-editor label, .dv-codigo-label) { color: var(--rec-secundario); }
+.depurador-app .dv-recorrido .controles { padding: 16px; }
 .depurador-app .dv-recorrido .controles .velocidad { color: var(--rec-secundario); }
-.depurador-app .dv-recorrido .estado-ejecucion { margin: 7px 0 5px; color: var(--rec-secundario); }
+.depurador-app .dv-recorrido .estado-ejecucion { margin: 16px 0 8px; color: var(--rec-secundario); }
 .depurador-app .dv-recorrido .estado-ejecucion > :last-child { color: var(--rec-texto); font-weight: 700; font-variant-numeric: tabular-nums; }
 .depurador-app .dv-recorrido .estado.esperando { color: var(--rec-alerta); }
 .depurador-app .dv-recorrido .estado.reproduciendo { color: var(--rec-acento); }
-.depurador-app .dv-recorrido .dv-columnas { gap: 14px; }
+.depurador-app .dv-recorrido .dv-columnas { gap: 24px; }
 .depurador-app .dv-recorrido .visor .codigo { min-height: 220px; }
 .depurador-app .dv-recorrido .visor footer { color: var(--rec-secundario); border-color: var(--rec-borde); }
 .depurador-app .dv-recorrido .linea.activa { background: var(--rec-activo); border-left-color: var(--rec-acento); }
 .depurador-app .dv-recorrido .linea.activa .numero-linea { color: var(--rec-acento); }
 .depurador-app .dv-recorrido .panel-memoria:has(.confirmar) { border-top: 3px solid var(--rec-acento); }
 .depurador-app .dv-recorrido .cuerpo-memoria { padding: 16px; }
-.depurador-app .dv-recorrido .paso-cabecera { margin-bottom: 14px; }
+.depurador-app .dv-recorrido .paso-cabecera { margin-bottom: 16px; }
 .depurador-app .dv-recorrido .paso-cabecera h3 { color: var(--rec-texto); overflow-wrap: anywhere; }
 .depurador-app .dv-recorrido .paso-cabecera p { color: var(--rec-texto); overflow-wrap: anywhere; }
 .depurador-app .dv-recorrido .rotulo { color: var(--rec-acento); font-weight: 700; }
@@ -670,8 +778,7 @@ html.dark .depurador-app .dv-recorrido {
 .depurador-app .dv-recorrido .dv-consola pre { min-height: 0; padding: 12px 16px; color: var(--rec-secundario); background: var(--rec-superficie); }
 @media (max-width: 540px) {
     .depurador-app .dv-origen { grid-template-columns: minmax(0, 1fr); }
-    .depurador-app .dv-json { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--rec-borde); padding-top: 12px; }
-    .depurador-app .dv-recorrido .dv-seleccion { padding: 12px; }
+    .depurador-app .dv-json { border-inline-start: 0; padding-inline-start: 0; border-top: 1px solid var(--rec-borde); padding-top: 16px; }
     .depurador-app .dv-recorrido .visor .codigo { min-height: 0; max-height: 240px; }
     .depurador-app .dv-acciones-cuenta { gap: 8px; }
 }

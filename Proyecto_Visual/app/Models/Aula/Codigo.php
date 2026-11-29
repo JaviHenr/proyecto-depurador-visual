@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Codigo extends Model
 {
@@ -19,8 +20,17 @@ class Codigo extends Model
 
     protected $casts = [
         'id_codigo' => 'integer', 'id_usuario' => 'integer', 'id_actividad' => 'integer',
-        'fecha_creacion_codigo' => 'date:Y-m-d', 'traza_json' => 'array',
+        'fecha_creacion_codigo' => 'date:Y-m-d', 'traza_json' => 'array', 'evaluacion' => 'array',
     ];
+
+    /** @return array{aciertos: int, total: int}|null */
+    public function resumenEvaluacion(): ?array
+    {
+        return $this->evaluacion === null ? null : [
+            'aciertos' => $this->evaluacion['aciertos'],
+            'total' => $this->evaluacion['total'],
+        ];
+    }
 
     public function actividad(): BelongsTo
     {
@@ -30,6 +40,19 @@ class Codigo extends Model
     public function autor(): BelongsTo
     {
         return $this->belongsTo(PerfilUsuario::class, 'id_usuario', config('aula.clave_usuarios', 'id_usuario'));
+    }
+
+    public function evaluacionDocente(): HasOne
+    {
+        return $this->hasOne(EvaluacionDocente::class, 'id_codigo', 'id_codigo')
+            ->whereExists(fn ($entrega) => $entrega->selectRaw('1')->from('codigo')
+                ->whereColumn('codigo.id_codigo', 'evaluacion_docente.id_codigo')
+                ->whereColumn('codigo.id_actividad', 'evaluacion_docente.id_actividad'));
+    }
+
+    public function huellaContenido(): string
+    {
+        return hash('sha256', $this->contenido_codigo);
     }
 
     /**

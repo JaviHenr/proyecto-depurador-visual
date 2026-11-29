@@ -4,7 +4,7 @@ import { computed } from 'vue';
 import BarraLateral from '../components/BarraLateral.vue';
 import BotonModoOscuro from '../components/BotonModoOscuro.vue';
 
-defineProps<{ titulo: string; descripcion?: string; activo: 'secciones' | 'codigos' | 'ajustes' }>();
+defineProps<{ titulo: string; descripcion?: string; activo: 'secciones' | 'codigos' | 'actividades' | 'ajustes' }>();
 const page = usePage<{
     actor?: { id: number; nombre: string; rol: string };
     auth?: { user?: { nombre_usuario?: string; name?: string; rol?: string } };
@@ -26,10 +26,12 @@ const sesion = useForm({});
         <main class="aula-main">
             <header class="aula-encabezado">
                 <div>
+                    <slot name="antes-titulo" />
                     <h1>{{ titulo }}</h1>
                     <p v-if="descripcion" class="muted">{{ descripcion }}</p>
                 </div>
                 <div class="aula-acciones-encabezado">
+                    <slot name="acciones" />
                     <BotonModoOscuro />
                     <span class="avatar" aria-hidden="true">{{ inicial }}</span>
                     <button type="button" class="boton-salir" :disabled="sesion.processing" @click="sesion.post('/logout')">Cerrar Sesión</button>

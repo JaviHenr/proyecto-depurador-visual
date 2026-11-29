@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Aula;
 
-use App\Models\Aula\{Actividad, Seccion};
-use Illuminate\Http\{RedirectResponse, Request};
-use Illuminate\Support\Facades\{DB, Gate};
+use App\Models\Aula\Actividad;
+use App\Models\Aula\Seccion;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class ActividadController extends AulaController
@@ -22,7 +25,11 @@ class ActividadController extends AulaController
             // Crear otra actividad añade otro vínculo, sin reemplazar los existentes.
             $actual->actividades()->attach($actividad->getKey());
         });
-        return to_route('aula.secciones.show', $seccion)->with('aula_status', 'Actividad creada en la sección.');
+        $destino = $request->query('volver') === 'actividades'
+            ? to_route('actividades')
+            : to_route('aula.secciones.show', $seccion);
+
+        return $destino->with('aula_status', 'Actividad creada en la sección.');
     }
 
     public function update(Request $request, Seccion $seccion, Actividad $actividad): RedirectResponse
@@ -34,6 +41,7 @@ class ActividadController extends AulaController
             Gate::authorize('update', $actual);
             $actual->update($datos);
         });
+
         return to_route('aula.secciones.show', $seccion)->with('aula_status', 'Actividad actualizada.');
     }
 
@@ -49,6 +57,7 @@ class ActividadController extends AulaController
             $seccionActual->actividades()->detach($actividadActual->getKey());
             $this->eliminarRegistro($actividadActual, 'La actividad está siendo utilizada por otros registros.');
         });
+
         return to_route('aula.secciones.show', $seccion)->with('aula_status', 'Actividad eliminada. Las demás actividades se conservan.');
     }
 
@@ -62,6 +71,7 @@ class ActividadController extends AulaController
             }
             $seccionActual->actividades()->detach($actividadActual->getKey());
         });
+
         return to_route('aula.secciones.show', $seccion)->with('aula_status', 'Vínculo retirado. La actividad continúa en sus otras secciones.');
     }
 
@@ -72,6 +82,7 @@ class ActividadController extends AulaController
         $seccionActual = Seccion::query()->lockForUpdate()->findOrFail($seccion->getKey());
         Gate::authorize('update', $seccionActual);
         abort_unless($seccionActual->actividades()->where('actividad.id_actividad', $actividadActual->getKey())->exists(), 404);
+
         return [$seccionActual, $actividadActual];
     }
 
